@@ -1,0 +1,36 @@
+[project]
+name = "plant-disease-classification"
+version = "0.1.0"
+description = "Tomato leaf disease classification (PlantVillage) with PyTorch Lightning"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+plant-disease = "plant_disease_classification.commands:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["plant_disease_classification"]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors (incl. E741: ambiguous names l / O / I)
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes: unused imports/variables, undefined names
+    "I",   # isort: import ordering
+    "N",   # pep8-naming (catches `import lightning as L`)
+    "B",   # flake8-bugbear: common bug patterns
+    "UP",  # pyupgrade: modern syntax for the target Python
+    "PTH", # flake8-use-pathlib: forbids os.path
+    "BLE", # flake8-blind-except: forbids `except Exception`
+    "ERA", # eradicate: flags commented-out code
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["plant_disease_classification"]
