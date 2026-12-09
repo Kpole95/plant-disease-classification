@@ -1,0 +1,10 @@
+defaults:
+  - data: tomato
+  - model: resnet18
+  - training: default
+  - logging: mlflow
+  - export: default
+  - inference: default
+  - _self_
+
+seed: 42

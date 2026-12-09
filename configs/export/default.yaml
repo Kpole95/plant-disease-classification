@@ -1,0 +1,15 @@
+models_dir: models
+checkpoint_path: models/best.ckpt
+onnx_path: models/model.onnx
+labels_path: models/labels.json
+opset_version: 17
+validation_tolerance: 0.0001
+dvc:
+  target: models.dvc
+  remote: model_storage
+triton:
+  model_repository: triton/model_repository
+  model_name: plant_disease
+  model_version: 1
+  max_batch_size: 16
+  instance_count: 1

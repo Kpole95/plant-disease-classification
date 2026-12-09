@@ -1,0 +1,5 @@
+architecture: resnet18
+pretrained: true
+dropout: 0.2
+learning_rate: 0.001
+weight_decay: 0.0001

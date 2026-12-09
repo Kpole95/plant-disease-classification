@@ -1,0 +1,13 @@
+max_epochs: 5
+accelerator: auto
+devices: 1
+log_every_n_steps: 10
+monitor: val_loss
+monitor_mode: min
+early_stopping_patience: 3
+checkpoint_dir: models
+checkpoint_name: best
+plots_dir: plots
+plot_figsize: [8, 5]
+confusion_figsize: [10, 9]
+plot_dpi: 120

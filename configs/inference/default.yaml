@@ -1,0 +1,5 @@
+images_dir: data/processed/test
+batch_size: 16
+top_k: 3
+predictions_path: outputs/predictions.csv
+triton_url: localhost:8000
