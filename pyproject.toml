@@ -34,3 +34,8 @@ select = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["plant_disease_classification"]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+]
