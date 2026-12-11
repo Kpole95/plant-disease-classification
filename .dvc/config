@@ -1,0 +1,4 @@
+['remote "data_storage"']
+    url = ../../plant-disease-dvc-storage/data
+['remote "model_storage"']
+    url = ../../plant-disease-dvc-storage/models
