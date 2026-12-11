@@ -223,3 +223,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project-specific
+/data/raw/
+/outputs/
+/lightning_logs/
+/mlruns/
+mlflow.db
+/triton/model_repository/*/[0-9]*/
+*.onnx
+*.plan
+*.ckpt
