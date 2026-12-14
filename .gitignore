@@ -236,3 +236,4 @@ mlflow.db
 *.ckpt
 
 /mlartifacts/
+/models
