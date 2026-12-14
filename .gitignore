@@ -234,3 +234,5 @@ mlflow.db
 *.onnx
 *.plan
 *.ckpt
+
+/mlartifacts/
