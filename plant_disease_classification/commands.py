@@ -9,6 +9,8 @@ from plant_disease_classification.config import load_config
 from plant_disease_classification.constants import SPLIT_NAMES
 from plant_disease_classification.download import download_data
 from plant_disease_classification.dvc_utils import pull_artifacts
+from plant_disease_classification.export import export_onnx
+from plant_disease_classification.infer import onnx_predictor, run_inference
 from plant_disease_classification.prepare import prepare_data
 from plant_disease_classification.train import train_model
 
@@ -28,6 +30,19 @@ def ensure_data(config: DictConfig) -> None:
         prepare_data(config.data, config.seed)
 
 
+def ensure_model(config: DictConfig) -> None:
+    """Restore model artifacts with DVC, exporting ONNX if only a checkpoint exists."""
+    export_config = config.export
+    if not Path(export_config.onnx_path).is_file():
+        pull_artifacts(export_config.dvc.target, export_config.dvc.remote)
+    if not Path(export_config.onnx_path).is_file():
+        if not Path(export_config.checkpoint_path).is_file():
+            raise FileNotFoundError(
+                "No trained model found. Run 'plant-disease train' first."
+            )
+        export_onnx(config)
+
+
 def download(*overrides: str) -> None:
     """Download the raw PlantVillage images for the configured classes."""
     download_data(load_config(list(overrides)).data)
@@ -41,15 +56,42 @@ def prepare(*overrides: str) -> None:
 
 
 def train(*overrides: str) -> None:
-    """Train the model and test the best checkpoint. Accepts Hydra overrides."""
+    """Train the model, test the best checkpoint and export it to ONNX."""
     config = load_config(list(overrides))
     ensure_data(config)
     print(train_model(config))
+    export_onnx(config)
+
+
+def export(*overrides: str) -> None:
+    """Export the best checkpoint to ONNX."""
+    config = load_config(list(overrides))
+    if not Path(config.export.checkpoint_path).is_file():
+        pull_artifacts(config.export.dvc.target, config.export.dvc.remote)
+    export_onnx(config)
+
+
+def infer(images: str | None = None, *overrides: str) -> None:
+    """Classify images locally with ONNX Runtime (default: the test split)."""
+    config = load_config(list(overrides))
+    ensure_model(config)
+    if images is None:
+        ensure_data(config)
+    images_path = Path(images or config.inference.images_dir)
+    run_inference(config, images_path, onnx_predictor(Path(config.export.onnx_path)))
 
 
 def main() -> None:
     """Expose the project commands through Fire."""
-    Fire({"download": download, "prepare": prepare, "train": train})
+    Fire(
+        {
+            "download": download,
+            "prepare": prepare,
+            "train": train,
+            "export": export,
+            "infer": infer,
+        }
+    )
 
 
 if __name__ == "__main__":
