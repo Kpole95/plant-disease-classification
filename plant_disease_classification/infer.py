@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime
+import tritonclient.http as triton_http
 from omegaconf import DictConfig
 from PIL import Image
 
@@ -14,6 +15,7 @@ from plant_disease_classification.constants import (
     IMAGE_EXTENSIONS,
     ONNX_INPUT_NAME,
     ONNX_OUTPUT_NAME,
+    TRITON_INPUT_DATATYPE,
 )
 from plant_disease_classification.datamodule import build_eval_transform
 
@@ -50,6 +52,27 @@ def onnx_predictor(onnx_path: Path) -> Predictor:
 
     def predict(batch: np.ndarray) -> np.ndarray:
         return session.run([ONNX_OUTPUT_NAME], {ONNX_INPUT_NAME: batch})[0]
+
+    return predict
+
+
+def triton_predictor(url: str, model_name: str) -> Predictor:
+    """Return a function that sends batches to Triton over HTTP."""
+    client = triton_http.InferenceServerClient(url=url)
+    if not client.is_model_ready(model_name):
+        raise ConnectionError(f"Triton model '{model_name}' is not ready at {url}")
+
+    def predict(batch: np.ndarray) -> np.ndarray:
+        model_input = triton_http.InferInput(
+            ONNX_INPUT_NAME, list(batch.shape), TRITON_INPUT_DATATYPE
+        )
+        model_input.set_data_from_numpy(batch)
+        response = client.infer(
+            model_name,
+            inputs=[model_input],
+            outputs=[triton_http.InferRequestedOutput(ONNX_OUTPUT_NAME)],
+        )
+        return response.as_numpy(ONNX_OUTPUT_NAME)
 
     return predict
 

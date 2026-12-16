@@ -9,8 +9,12 @@ from plant_disease_classification.config import load_config
 from plant_disease_classification.constants import SPLIT_NAMES
 from plant_disease_classification.download import download_data
 from plant_disease_classification.dvc_utils import pull_artifacts
-from plant_disease_classification.export import export_onnx
-from plant_disease_classification.infer import onnx_predictor, run_inference
+from plant_disease_classification.export import build_triton_repository, export_onnx
+from plant_disease_classification.infer import (
+    onnx_predictor,
+    run_inference,
+    triton_predictor,
+)
 from plant_disease_classification.prepare import prepare_data
 from plant_disease_classification.train import train_model
 
@@ -64,11 +68,24 @@ def train(*overrides: str) -> None:
 
 
 def export(*overrides: str) -> None:
-    """Export the best checkpoint to ONNX."""
+    """Export the best checkpoint to ONNX and build the Triton model repository."""
     config = load_config(list(overrides))
     if not Path(config.export.checkpoint_path).is_file():
         pull_artifacts(config.export.dvc.target, config.export.dvc.remote)
     export_onnx(config)
+    build_triton_repository(config)
+
+
+def triton_infer(images: str | None = None, *overrides: str) -> None:
+    """Classify images by sending them to a running Triton server."""
+    config = load_config(list(overrides))
+    if images is None:
+        ensure_data(config)
+    images_path = Path(images or config.inference.images_dir)
+    predictor = triton_predictor(
+        config.inference.triton_url, config.export.triton.model_name
+    )
+    run_inference(config, images_path, predictor)
 
 
 def infer(images: str | None = None, *overrides: str) -> None:
@@ -90,6 +107,7 @@ def main() -> None:
             "train": train,
             "export": export,
             "infer": infer,
+            "triton_infer": triton_infer,
         }
     )
 

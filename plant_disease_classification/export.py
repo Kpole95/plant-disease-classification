@@ -1,5 +1,7 @@
-"""ONNX export of the trained model."""
+"""ONNX export of the trained model and Triton model-repository layout."""
 
+import json
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +15,32 @@ from plant_disease_classification.constants import (
     RGB_CHANNELS,
 )
 from plant_disease_classification.model import InferenceWrapper, PlantDiseaseClassifier
+
+TRITON_CONFIG_TEMPLATE = """name: "{model_name}"
+backend: "onnxruntime"
+max_batch_size: {max_batch_size}
+input [
+  {{
+    name: "{input_name}"
+    data_type: TYPE_FP32
+    dims: [ {channels}, {image_size}, {image_size} ]
+  }}
+]
+output [
+  {{
+    name: "{output_name}"
+    data_type: TYPE_FP32
+    dims: [ {num_classes} ]
+  }}
+]
+dynamic_batching {{ }}
+instance_group [
+  {{
+    count: {instance_count}
+    kind: KIND_CPU
+  }}
+]
+"""
 
 
 def load_classifier(checkpoint_path: Path) -> PlantDiseaseClassifier:
@@ -62,3 +90,32 @@ def export_onnx(config: DictConfig) -> Path:
     )
     print(f"Exported {onnx_path} (max difference vs PyTorch: {difference:.2e}).")
     return onnx_path
+
+
+def build_triton_repository(config: DictConfig) -> Path:
+    """Copy the ONNX model into a Triton repository and write its config.pbtxt."""
+    export_config = config.export
+    triton_config = export_config.triton
+    model_dir = Path(triton_config.model_repository) / triton_config.model_name
+    version_dir = model_dir / str(triton_config.model_version)
+    version_dir.mkdir(parents=True, exist_ok=True)
+
+    shutil.copy2(export_config.onnx_path, version_dir / "model.onnx")
+    class_names = json.loads(
+        Path(export_config.labels_path).read_text(encoding="utf-8")
+    )
+    (model_dir / "config.pbtxt").write_text(
+        TRITON_CONFIG_TEMPLATE.format(
+            model_name=triton_config.model_name,
+            max_batch_size=triton_config.max_batch_size,
+            input_name=ONNX_INPUT_NAME,
+            output_name=ONNX_OUTPUT_NAME,
+            channels=RGB_CHANNELS,
+            image_size=config.data.image_size,
+            num_classes=len(class_names),
+            instance_count=triton_config.instance_count,
+        ),
+        encoding="utf-8",
+    )
+    print(f"Triton model repository ready at {model_dir.parent}.")
+    return model_dir

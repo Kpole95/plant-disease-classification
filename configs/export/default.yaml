@@ -8,7 +8,7 @@ dvc:
   target: models.dvc
   remote: model_storage
 triton:
-  model_repository: triton/model_repository
+  model_repository: model_repository
   model_name: plant_disease
   model_version: 1
   max_batch_size: 16

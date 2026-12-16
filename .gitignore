@@ -230,7 +230,7 @@ __marimo__/
 /lightning_logs/
 /mlruns/
 mlflow.db
-/triton/model_repository/*/[0-9]*/
+/model_repository/*/[0-9]*/
 *.onnx
 *.plan
 *.ckpt
