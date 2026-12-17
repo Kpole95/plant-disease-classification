@@ -17,12 +17,12 @@ OPT_SHAPE="$((MAX_BATCH / 2))x3x${IMAGE_SIZE}x${IMAGE_SIZE}"
 MAX_SHAPE="${MAX_BATCH}x3x${IMAGE_SIZE}x${IMAGE_SIZE}"
 
 if command -v trtexec >/dev/null 2>&1; then
-  trtexec --onnx="${ONNX_PATH}" --saveEngine="${ENGINE_PATH}" --fp16 \
+  trtexec --onnx="${ONNX_PATH}" --saveEngine="${ENGINE_PATH}" \
     --minShapes="${INPUT_NAME}:${MIN_SHAPE}" \
     --optShapes="${INPUT_NAME}:${OPT_SHAPE}" \
     --maxShapes="${INPUT_NAME}:${MAX_SHAPE}"
 else
-  polygraphy convert "${ONNX_PATH}" --fp16 -o "${ENGINE_PATH}" \
+  polygraphy convert "${ONNX_PATH}" -o "${ENGINE_PATH}" \
     --trt-min-shapes "${INPUT_NAME}:[${MIN_SHAPE//x/,}]" \
     --trt-opt-shapes "${INPUT_NAME}:[${OPT_SHAPE//x/,}]" \
     --trt-max-shapes "${INPUT_NAME}:[${MAX_SHAPE//x/,}]"
